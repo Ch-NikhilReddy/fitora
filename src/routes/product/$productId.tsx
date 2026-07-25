@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { ProductDetailsSkeleton } from "@/components/LoadingStates";
 import { useProducts } from "@/hooks/useProducts";
 import { useStore } from "@/store/useStore";
 import {
@@ -33,11 +34,7 @@ function ProductDetailsPage() {
   }, [product?.id, product?.weightOptions]);
 
   if (isLoading) {
-    return (
-      <div className="min-h-screen pt-32 pb-20 text-center font-bold text-[var(--maroon)]">
-        Loading product...
-      </div>
-    );
+    return <ProductDetailsSkeleton />;
   }
 
   if (!product) {
@@ -79,12 +76,12 @@ function ProductDetailsPage() {
   const isWishlisted = wishlist.includes(product.id);
 
   return (
-    <div className="bg-[var(--cream)] min-h-screen pt-24 pb-20">
+    <div className="min-h-screen overflow-hidden bg-[var(--cream)] pt-24 pb-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="mb-8">
+        <div className="reveal-up mb-8">
           <Link
             to="/shop"
-            className="inline-flex items-center gap-2 text-sm font-bold text-[var(--ink)]/60 hover:text-[var(--maroon)] transition"
+            className="interactive-pop inline-flex items-center gap-2 text-sm font-bold text-[var(--ink)]/60 hover:text-[var(--maroon)]"
           >
             <ArrowLeft className="w-4 h-4" /> Back to Shop
           </Link>
@@ -92,16 +89,20 @@ function ProductDetailsPage() {
 
         <div className="grid md:grid-cols-2 gap-8 sm:gap-12 lg:gap-20">
           {/* Image Gallery */}
-          <div className="relative aspect-square rounded-2xl sm:rounded-3xl overflow-hidden bg-gradient-to-br from-[var(--sand)] via-[#fce5b8] to-[var(--amber)]/40 flex items-center justify-center p-8 sm:p-12">
-            <img
-              src={product.image}
-              alt={product.name}
-              className="w-full h-full object-contain drop-shadow-[0_40px_60px_rgba(0,0,0,0.4)]"
-            />
+          <div className="reveal-left relative flex aspect-square items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-[var(--sand)] via-[#fce5b8] to-[var(--amber)]/40 p-8 sm:rounded-3xl sm:p-12">
+            {product.imagePending ? (
+              <div className="shimmer-surface h-3/4 w-3/4 rounded-full" aria-hidden="true" />
+            ) : (
+              <img
+                src={product.image}
+                alt={product.name}
+                className="float-medium h-full w-full object-contain drop-shadow-[0_40px_60px_rgba(0,0,0,0.4)]"
+              />
+            )}
 
             <button
               onClick={() => toggleWishlist(product.id)}
-              className="absolute top-6 right-6 w-12 h-12 bg-white rounded-full grid place-items-center shadow-lg hover:scale-110 transition"
+              className="interactive-pop absolute top-6 right-6 grid h-12 w-12 place-items-center rounded-full bg-white shadow-lg hover:scale-110"
             >
               <Heart
                 className={`w-6 h-6 ${isWishlisted ? "fill-[var(--crimson)] text-[var(--crimson)]" : "text-[var(--ink)]/40"}`}
@@ -109,14 +110,17 @@ function ProductDetailsPage() {
             </button>
 
             {product.badge && (
-              <span className="absolute top-6 left-6 px-4 py-1.5 rounded-full bg-[var(--crimson)] text-[var(--cream)] text-xs font-bold uppercase tracking-wider shadow-lg">
+              <span className="star-pop absolute top-6 left-6 rounded-full bg-[var(--crimson)] px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-[var(--cream)] shadow-lg">
                 {product.badge}
               </span>
             )}
           </div>
 
           {/* Details */}
-          <div className="flex flex-col justify-center">
+          <div
+            className="reveal-up flex flex-col justify-center"
+            style={{ animationDelay: "120ms" }}
+          >
             <div className="text-sm font-bold text-[var(--ink)]/50 uppercase tracking-widest mb-3">
               {product.category}
             </div>
@@ -163,7 +167,7 @@ function ProductDetailsPage() {
                       key={option.weight}
                       type="button"
                       onClick={() => setSelectedWeight(option.weight)}
-                      className={`min-w-24 rounded-xl border-2 px-4 py-2.5 text-left transition ${selectedWeight === option.weight ? "border-[var(--crimson)] bg-white shadow-sm" : "border-[var(--ink)]/10 bg-white/50 hover:border-[var(--amber)]"}`}
+                      className={`interactive-pop min-w-24 rounded-xl border-2 px-4 py-2.5 text-left ${selectedWeight === option.weight ? "border-[var(--crimson)] bg-white shadow-sm" : "border-[var(--ink)]/10 bg-white/50 hover:border-[var(--amber)]"}`}
                     >
                       <span className="block text-sm font-bold text-[var(--maroon)]">
                         {option.weight}
@@ -181,7 +185,7 @@ function ProductDetailsPage() {
               <div className="flex items-center bg-white rounded-full border border-[var(--ink)]/10 shadow-sm">
                 <button
                   onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                  className="w-12 h-12 grid place-items-center text-[var(--ink)]/60 hover:text-[var(--maroon)] transition"
+                  className="interactive-pop grid h-12 w-12 place-items-center text-[var(--ink)]/60 hover:text-[var(--maroon)]"
                 >
                   <Minus className="w-4 h-4" />
                 </button>
@@ -189,7 +193,7 @@ function ProductDetailsPage() {
                 <button
                   onClick={() => setQuantity(Math.min(product.stockQuantity, quantity + 1))}
                   disabled={quantity >= product.stockQuantity}
-                  className="w-12 h-12 grid place-items-center text-[var(--ink)]/60 hover:text-[var(--maroon)] transition disabled:opacity-30"
+                  className="interactive-pop grid h-12 w-12 place-items-center text-[var(--ink)]/60 hover:text-[var(--maroon)] disabled:opacity-30"
                 >
                   <Plus className="w-4 h-4" />
                 </button>
@@ -198,7 +202,7 @@ function ProductDetailsPage() {
               <button
                 onClick={handleAddToCart}
                 disabled={isOutOfStock}
-                className={`flex-1 min-w-[180px] flex items-center justify-center gap-2 h-12 rounded-full font-bold text-base sm:text-lg transition shadow-xl ${
+                className={`interactive-pop flex h-12 min-w-[180px] flex-1 items-center justify-center gap-2 rounded-full text-base font-bold shadow-xl sm:text-lg ${
                   isOutOfStock
                     ? "bg-[var(--ink)]/20 text-[var(--ink)]/50 cursor-not-allowed shadow-none"
                     : justAdded

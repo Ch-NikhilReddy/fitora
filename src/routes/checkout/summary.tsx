@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { HarvestLoadingPanel } from "@/components/LoadingStates";
 import { useStore } from "@/store/useStore";
 import { useAddresses } from "@/hooks/useAddresses";
 import { ArrowLeft, MessageCircle } from "lucide-react";
@@ -30,8 +31,8 @@ function SummaryPage() {
 
   if (isLoading) {
     return (
-      <div className="bg-[var(--cream)] min-h-screen pt-32 pb-20 flex justify-center">
-        <div className="w-8 h-8 border-4 border-[var(--crimson)]/20 border-t-[var(--crimson)] rounded-full animate-spin" />
+      <div className="min-h-screen bg-[var(--cream)] pt-32 pb-20">
+        <HarvestLoadingPanel message="Preparing your order" />
       </div>
     );
   }
@@ -79,18 +80,18 @@ function SummaryPage() {
       <div className="max-w-4xl mx-auto px-4 sm:px-6">
         <button
           onClick={() => navigate({ to: "/checkout/address" })}
-          className="flex items-center gap-2 text-[var(--ink)]/60 hover:text-[var(--maroon)] font-bold text-sm mb-8 transition"
+          className="interactive-pop mb-8 flex items-center gap-2 text-sm font-bold text-[var(--ink)]/60 hover:text-[var(--maroon)]"
         >
           <ArrowLeft className="w-4 h-4" /> Back to Address
         </button>
 
-        <h1 className="font-display text-3xl sm:text-4xl md:text-5xl text-[var(--maroon)] mb-6 sm:mb-10">
+        <h1 className="reveal-up mb-6 font-display text-3xl text-[var(--maroon)] sm:mb-10 sm:text-4xl md:text-5xl">
           Review your bowl
         </h1>
 
         <div className="grid lg:grid-cols-2 gap-6 sm:gap-10">
           <div className="space-y-6">
-            <div className="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-6 shadow-sm border border-[var(--ink)]/10">
+            <div className="reveal-up rounded-2xl border border-[var(--ink)]/10 bg-white p-5 shadow-sm sm:rounded-3xl sm:p-6">
               <h3 className="text-sm font-bold text-[var(--ink)]/50 uppercase tracking-wider mb-4">
                 Delivery Details
               </h3>
@@ -103,7 +104,7 @@ function SummaryPage() {
               <p className="text-sm text-[var(--ink)]/70 font-medium">{address.phone}</p>
             </div>
 
-            <div className="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-6 shadow-sm border border-[var(--ink)]/10">
+            <div className="reveal-up rounded-2xl border border-[var(--ink)]/10 bg-white p-5 shadow-sm sm:rounded-3xl sm:p-6">
               <h3 className="text-sm font-bold text-[var(--ink)]/50 uppercase tracking-wider mb-4">
                 Order Items ({cart.length})
               </h3>
@@ -138,7 +139,7 @@ function SummaryPage() {
           </div>
 
           <div>
-            <div className="bg-white rounded-2xl sm:rounded-3xl p-6 sm:p-8 shadow-sm border border-[var(--ink)]/10 sticky top-24 sm:top-32">
+            <div className="reveal-up sticky top-24 rounded-2xl border border-[var(--ink)]/10 bg-white p-6 shadow-sm sm:top-32 sm:rounded-3xl sm:p-8">
               <h3 className="font-display text-2xl sm:text-3xl text-[var(--maroon)] mb-4 sm:mb-6">
                 Final Bill
               </h3>

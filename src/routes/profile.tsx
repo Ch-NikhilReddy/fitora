@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate, Navigate } from "@tanstack/react-router";
+import { HarvestLoadingPanel } from "@/components/LoadingStates";
 import { useStore } from "@/store/useStore";
 import { useAuth } from "@/hooks/useAuth";
 import { useAddresses, type Address } from "@/hooks/useAddresses";
@@ -164,9 +165,7 @@ function ProfilePage() {
                   Order History
                 </h2>
                 {ordersLoading ? (
-                  <div className="flex justify-center py-16">
-                    <div className="w-8 h-8 border-4 border-[var(--crimson)]/20 border-t-[var(--crimson)] rounded-full animate-spin" />
-                  </div>
+                  <HarvestLoadingPanel message="Loading orders" className="py-16" />
                 ) : ordersError ? (
                   <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center text-sm font-semibold text-red-600">
                     We couldn't load your orders. Please refresh and try again.
@@ -278,9 +277,7 @@ function ProfilePage() {
                 </div>
 
                 {isLoading ? (
-                  <div className="flex justify-center my-12">
-                    <div className="w-8 h-8 border-4 border-[var(--crimson)]/20 border-t-[var(--crimson)] rounded-full animate-spin" />
-                  </div>
+                  <HarvestLoadingPanel message="Loading addresses" className="py-12" />
                 ) : showAddForm ? (
                   <div className="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-6 md:p-8 shadow-sm border border-[var(--ink)]/10">
                     <div className="flex justify-between items-center mb-6">

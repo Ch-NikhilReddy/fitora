@@ -24,12 +24,12 @@ export const Route = createFileRoute("/")({
       meta: [...seo.meta, { property: "og:image", content: heroBowl }],
       links: [
         ...seo.links,
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap",
-      },
+        { rel: "preconnect", href: "https://fonts.googleapis.com" },
+        { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+        {
+          rel: "stylesheet",
+          href: "https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap",
+        },
       ],
       scripts: [
         {
@@ -43,6 +43,7 @@ export const Route = createFileRoute("/")({
 });
 
 import { useProducts } from "@/hooks/useProducts";
+import { ProductGridSkeleton } from "@/components/LoadingStates";
 import { ProductCard } from "@/components/ProductCard";
 
 function Index() {
@@ -75,7 +76,7 @@ function Marquee() {
   const items = ["Dry Fruits", "Dried Berries", "Healthy Seeds", "Cereals", "Makhana"];
   const row = [...items, ...items];
   return (
-    <div className="bg-[var(--cream)] py-6 overflow-hidden border-y border-[var(--ink)]/10">
+    <div className="reveal-up overflow-hidden border-y border-[var(--ink)]/10 bg-[var(--cream)] py-6">
       <div className="flex gap-12 marquee whitespace-nowrap will-change-transform">
         {row.map((t, i) => (
           <span
@@ -100,20 +101,21 @@ function Highlights() {
     },
   ];
   return (
-    <section id="story" className="bg-[var(--cream)] py-20 md:py-28">
+    <section id="story" className="overflow-hidden bg-[var(--cream)] py-20 md:py-28">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 grid md:grid-cols-2 gap-8 sm:gap-12 items-center">
         <div className="grid grid-cols-3 gap-2 sm:gap-4">
           {[featureBowl, heroBowl, featureBowl].map((img, i) => (
-            <div
-              key={i}
-              className={`relative rounded-2xl sm:rounded-3xl overflow-hidden aspect-[3/4] shadow-[var(--shadow-card)] ${i === 1 ? "translate-y-4 sm:translate-y-6" : ""}`}
-            >
-              <img src={img} alt="" loading="lazy" className="w-full h-full object-cover" />
-              <div className="absolute inset-0 bg-gradient-to-t from-[var(--maroon)]/40 via-transparent to-transparent" />
+            <div key={i} style={{ animationDelay: `${i * 90}ms` }} className="reveal-left">
+              <div
+                className={`relative aspect-[3/4] overflow-hidden rounded-2xl shadow-[var(--shadow-card)] sm:rounded-3xl ${i === 1 ? "translate-y-4 sm:translate-y-6" : ""}`}
+              >
+                <img src={img} alt="" loading="lazy" className="w-full h-full object-cover" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[var(--maroon)]/40 via-transparent to-transparent" />
+              </div>
             </div>
           ))}
         </div>
-        <div>
+        <div className="reveal-up">
           <div className="w-12 h-12 rounded-2xl bg-[var(--crimson)] grid place-items-center shadow-md">
             <Leaf className="w-6 h-6 text-[var(--amber)]" />
           </div>
@@ -127,8 +129,12 @@ function Highlights() {
             bring you the finest natural nutrition for your everyday lifestyle.
           </p>
           <div className="mt-8 space-y-4">
-            {tiles.map((t) => (
-              <div key={t.title} className="flex gap-4">
+            {tiles.map((t, index) => (
+              <div
+                key={t.title}
+                style={{ animationDelay: `${index * 80 + 160}ms` }}
+                className="reveal-up flex gap-4"
+              >
                 <div className="w-10 h-10 rounded-full bg-[var(--amber)]/30 text-[var(--crimson)] grid place-items-center shrink-0">
                   <ShieldCheck className="w-5 h-5" />
                 </div>
@@ -153,7 +159,7 @@ function BigBowl() {
       <Wave color="var(--maroon)" position="top" />
       <div className="bg-[var(--maroon)] text-[var(--cream)] py-20 md:py-28 -mt-px">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 grid md:grid-cols-2 gap-8 sm:gap-12 items-center">
-          <div>
+          <div className="reveal-left">
             <span className="text-[10px] sm:text-xs font-bold text-[var(--amber)] uppercase tracking-[0.2em]">
               Our Products
             </span>
@@ -179,12 +185,12 @@ function BigBowl() {
             </div>
             <a
               href="#shop"
-              className="mt-6 sm:mt-8 inline-flex items-center gap-2 h-11 sm:h-12 px-5 sm:px-6 rounded-full bg-[var(--amber)] text-[var(--maroon)] font-bold hover:scale-[1.03] transition shadow-xl text-sm sm:text-base"
+              className="interactive-pop mt-6 inline-flex h-11 items-center gap-2 rounded-full bg-[var(--amber)] px-5 text-sm font-bold text-[var(--maroon)] shadow-xl hover:scale-[1.03] sm:mt-8 sm:h-12 sm:px-6 sm:text-base"
             >
               Browse products <ArrowRight className="w-4 h-4" />
             </a>
           </div>
-          <div className="relative aspect-square max-w-lg mx-auto w-full">
+          <div className="reveal-up relative mx-auto aspect-square w-full max-w-lg">
             <div
               className="absolute inset-6 rounded-full blur-3xl opacity-50"
               style={{ background: "radial-gradient(circle, #ffb05a 0%, transparent 65%)" }}
@@ -208,7 +214,7 @@ function Story() {
   return (
     <section className="bg-[var(--cream)] py-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 grid md:grid-cols-2 gap-8 sm:gap-12 md:gap-20">
-        <div>
+        <div className="reveal-left">
           <div className="w-12 h-12 rounded-2xl bg-[var(--amber)] grid place-items-center shadow-md">
             <Heart className="w-6 h-6 text-[var(--maroon)]" />
           </div>
@@ -220,7 +226,7 @@ function Story() {
             standards to preserve natural taste, crunch, and nutrition in every bite.
           </p>
         </div>
-        <div>
+        <div className="reveal-up" style={{ animationDelay: "120ms" }}>
           <div className="w-12 h-12 rounded-2xl bg-[var(--maroon)] grid place-items-center shadow-md">
             <Star className="w-6 h-6 text-[var(--amber)]" />
           </div>
@@ -233,7 +239,7 @@ function Story() {
           </p>
           <a
             href="#shop"
-            className="mt-6 inline-flex items-center gap-2 px-5 h-11 rounded-full bg-[var(--crimson)] text-[var(--cream)] font-bold hover:scale-[1.03] transition shadow-lg"
+            className="interactive-pop mt-6 inline-flex h-11 items-center gap-2 rounded-full bg-[var(--crimson)] px-5 font-bold text-[var(--cream)] shadow-lg hover:scale-[1.03]"
           >
             Order now <ArrowRight className="w-4 h-4" />
           </a>
@@ -256,7 +262,7 @@ function Products() {
   return (
     <section id="shop" className="bg-[var(--cream)] pt-24 sm:pt-32 pb-14 sm:pb-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between mb-8 sm:mb-10 gap-4 flex-wrap">
+        <div className="reveal-up mb-8 flex flex-col flex-wrap items-start justify-between gap-4 sm:mb-10 sm:flex-row sm:items-end">
           <div>
             <span className="text-[10px] sm:text-xs font-bold text-[var(--crimson)] uppercase tracking-[0.2em]">
               The Harvest
@@ -270,7 +276,7 @@ function Products() {
               <button
                 key={t}
                 onClick={() => setCategory(t)}
-                className={`px-3 sm:px-4 h-8 sm:h-10 rounded-full border font-bold transition whitespace-nowrap ${category === t ? "bg-[var(--crimson)] text-[var(--cream)] border-[var(--crimson)]" : "bg-white border-[var(--ink)]/10 hover:bg-[var(--sand)]"}`}
+                className={`interactive-pop h-8 whitespace-nowrap rounded-full border px-3 font-bold shadow-sm sm:h-10 sm:px-4 ${category === t ? "border-[var(--crimson)] bg-[var(--crimson)] text-[var(--cream)]" : "border-[var(--ink)]/10 bg-white hover:bg-[var(--sand)]"}`}
               >
                 {t}
               </button>
@@ -279,11 +285,11 @@ function Products() {
         </div>
 
         {isLoading ? (
-          <div className="py-20 text-center font-bold text-[var(--maroon)]">Loading harvest...</div>
+          <ProductGridSkeleton count={6} />
         ) : (
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
-            {visibleProducts?.map((p) => (
-              <ProductCard key={p.id} p={p} />
+            {visibleProducts?.map((p, index) => (
+              <ProductCard key={p.id} p={p} index={index} />
             ))}
           </div>
         )}

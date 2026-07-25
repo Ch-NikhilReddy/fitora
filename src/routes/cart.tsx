@@ -23,12 +23,12 @@ function CartPage() {
   return (
     <div className="bg-[var(--cream)] min-h-screen pt-24 sm:pt-32 pb-16 sm:pb-20">
       <div className="max-w-5xl mx-auto px-4 sm:px-6">
-        <h1 className="font-display text-3xl sm:text-5xl md:text-6xl text-[var(--maroon)] mb-6 sm:mb-10">
+        <h1 className="reveal-up mb-6 font-display text-3xl text-[var(--maroon)] sm:mb-10 sm:text-5xl md:text-6xl">
           Your Cart
         </h1>
 
         {cart.length === 0 ? (
-          <div className="bg-white rounded-2xl sm:rounded-3xl p-8 sm:p-12 text-center shadow-sm border border-[var(--ink)]/10">
+          <div className="reveal-up rounded-2xl border border-[var(--ink)]/10 bg-white p-8 text-center shadow-sm sm:rounded-3xl sm:p-12">
             <div className="w-20 h-20 bg-[var(--sand)] rounded-full grid place-items-center mx-auto mb-6">
               <ShoppingBag className="w-10 h-10 text-[var(--amber)]" />
             </div>
@@ -39,7 +39,7 @@ function CartPage() {
             </p>
             <Link
               to="/shop"
-              className="inline-flex items-center gap-2 h-12 px-8 rounded-full bg-[var(--amber)] text-[var(--maroon)] font-bold hover:scale-[1.03] transition shadow-xl"
+              className="interactive-pop inline-flex h-12 items-center gap-2 rounded-full bg-[var(--amber)] px-8 font-bold text-[var(--maroon)] shadow-xl hover:scale-[1.03]"
             >
               Start Shopping
             </Link>
@@ -47,7 +47,7 @@ function CartPage() {
         ) : (
           <div className="grid lg:grid-cols-3 gap-6 sm:gap-10">
             <div className="lg:col-span-2 space-y-4">
-              {cart.map((item) => {
+              {cart.map((item, index) => {
                 const cartKey = productCartKey(item.product);
                 const liveProduct = liveProducts?.find((product) => product.id === item.product.id);
                 const availableStock =
@@ -57,7 +57,8 @@ function CartPage() {
                 return (
                   <div
                     key={cartKey}
-                    className="bg-white rounded-xl sm:rounded-2xl p-3 sm:p-4 flex gap-3 sm:gap-4 md:gap-6 shadow-sm border border-[var(--ink)]/10"
+                    style={{ animationDelay: `${index * 70}ms` }}
+                    className="reveal-up hover-lift flex gap-3 rounded-xl border border-[var(--ink)]/10 bg-white p-3 shadow-sm sm:gap-4 sm:rounded-2xl sm:p-4 md:gap-6"
                   >
                     <div className="w-24 h-24 md:w-32 md:h-32 bg-[var(--sand)] rounded-xl shrink-0 overflow-hidden relative">
                       <img
@@ -90,7 +91,7 @@ function CartPage() {
                         <div className="flex items-center bg-[var(--cream)] rounded-full border border-[var(--ink)]/10">
                           <button
                             onClick={() => updateQuantity(cartKey, item.quantity - 1)}
-                            className="w-8 h-8 md:w-10 md:h-10 grid place-items-center text-[var(--ink)]/60 hover:text-[var(--maroon)] transition"
+                            className="interactive-pop grid h-8 w-8 place-items-center text-[var(--ink)]/60 hover:text-[var(--maroon)] md:h-10 md:w-10"
                           >
                             <Minus className="w-3.5 h-3.5 md:w-4 md:h-4" />
                           </button>
@@ -104,14 +105,14 @@ function CartPage() {
                               }
                             }}
                             disabled={item.quantity >= availableStock}
-                            className="w-8 h-8 md:w-10 md:h-10 grid place-items-center text-[var(--ink)]/60 hover:text-[var(--maroon)] transition disabled:opacity-30"
+                            className="interactive-pop grid h-8 w-8 place-items-center text-[var(--ink)]/60 hover:text-[var(--maroon)] disabled:opacity-30 md:h-10 md:w-10"
                           >
                             <Plus className="w-3.5 h-3.5 md:w-4 md:h-4" />
                           </button>
                         </div>
                         <button
                           onClick={() => removeFromCart(cartKey)}
-                          className="text-sm text-red-500 font-semibold flex items-center gap-1.5 hover:bg-red-50 px-3 py-1.5 rounded-full transition"
+                          className="interactive-pop flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-red-500 hover:bg-red-50"
                         >
                           <Trash2 className="w-4 h-4" />{" "}
                           <span className="hidden md:inline">Remove</span>
@@ -129,7 +130,7 @@ function CartPage() {
             </div>
 
             <div>
-              <div className="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-6 shadow-sm border border-[var(--ink)]/10 sticky top-24 sm:top-32">
+              <div className="reveal-up sticky top-24 rounded-2xl border border-[var(--ink)]/10 bg-white p-5 shadow-sm sm:top-32 sm:rounded-3xl sm:p-6">
                 <h3 className="font-display text-2xl sm:text-3xl text-[var(--maroon)] mb-4 sm:mb-6">
                   Order Summary
                 </h3>
@@ -170,7 +171,7 @@ function CartPage() {
                 ) : (
                   <Link
                     to={user ? "/checkout/address" : "/login"}
-                    className="flex items-center justify-center gap-2 w-full h-12 sm:h-14 rounded-full bg-[var(--crimson)] text-[var(--cream)] font-bold text-base sm:text-lg hover:scale-[1.03] transition shadow-xl"
+                    className="interactive-pop flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--crimson)] text-base font-bold text-[var(--cream)] shadow-xl hover:scale-[1.03] sm:h-14 sm:text-lg"
                   >
                     Proceed to Checkout <ArrowRight className="w-5 h-5" />
                   </Link>

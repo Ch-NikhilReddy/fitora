@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { HarvestLoadingPanel } from "@/components/LoadingStates";
 import { useState, useEffect } from "react";
 import { useAddresses, type Address } from "@/hooks/useAddresses";
 import { MapPin, ArrowRight, ArrowLeft } from "lucide-react";
@@ -69,31 +70,30 @@ function AddressPage() {
       <div className="max-w-3xl mx-auto px-4 sm:px-6">
         <button
           onClick={() => navigate({ to: "/cart" })}
-          className="flex items-center gap-2 text-[var(--ink)]/60 hover:text-[var(--maroon)] font-bold text-sm mb-8 transition"
+          className="interactive-pop mb-8 flex items-center gap-2 text-sm font-bold text-[var(--ink)]/60 hover:text-[var(--maroon)]"
         >
           <ArrowLeft className="w-4 h-4" /> Back to Cart
         </button>
 
-        <h1 className="font-display text-3xl sm:text-4xl md:text-5xl text-[var(--maroon)] mb-6 sm:mb-10">
+        <h1 className="reveal-up mb-6 font-display text-3xl text-[var(--maroon)] sm:mb-10 sm:text-4xl md:text-5xl">
           Where to?
         </h1>
 
         {isLoading ? (
-          <div className="flex justify-center my-12">
-            <div className="w-8 h-8 border-4 border-[var(--crimson)]/20 border-t-[var(--crimson)] rounded-full animate-spin" />
-          </div>
+          <HarvestLoadingPanel message="Loading addresses" className="py-12" />
         ) : (
           addresses.length > 0 && (
-            <div className="mb-12">
+            <div className="reveal-up mb-12">
               <h2 className="text-sm font-bold text-[var(--ink)]/50 uppercase tracking-wider mb-4">
                 Saved Addresses
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                {addresses.map((addr) => (
+                {addresses.map((addr, index) => (
                   <div
                     key={addr.id}
                     onClick={() => setSelectedAddressId(addr.id)}
-                    className={`cursor-pointer rounded-xl sm:rounded-2xl p-4 sm:p-5 border-2 transition-all ${selectedAddressId === addr.id ? "border-[var(--crimson)] bg-white shadow-md" : "border-[var(--ink)]/10 bg-white/50 hover:bg-white"}`}
+                    style={{ animationDelay: `${index * 70}ms` }}
+                    className={`interactive-pop reveal-up cursor-pointer rounded-xl border-2 p-4 sm:rounded-2xl sm:p-5 ${selectedAddressId === addr.id ? "border-[var(--crimson)] bg-white shadow-md" : "border-[var(--ink)]/10 bg-white/50 hover:bg-white"}`}
                   >
                     <div className="flex items-start justify-between mb-2">
                       <span className="font-bold text-[var(--maroon)]">{addr.fullName}</span>
@@ -118,7 +118,7 @@ function AddressPage() {
               {selectedAddressId && (
                 <button
                   onClick={handleContinueWithSaved}
-                  className="mt-4 sm:mt-6 flex items-center justify-center gap-2 w-full h-12 sm:h-14 rounded-full bg-[var(--crimson)] text-[var(--cream)] font-bold text-base sm:text-lg hover:scale-[1.03] transition shadow-xl"
+                  className="interactive-pop mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--crimson)] text-base font-bold text-[var(--cream)] shadow-xl hover:scale-[1.03] sm:mt-6 sm:h-14 sm:text-lg"
                 >
                   Deliver Here <ArrowRight className="w-5 h-5" />
                 </button>
@@ -135,7 +135,7 @@ function AddressPage() {
           )
         )}
 
-        <div className="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-6 md:p-10 shadow-sm border border-[var(--ink)]/10">
+        <div className="reveal-up rounded-2xl border border-[var(--ink)]/10 bg-white p-5 shadow-sm sm:rounded-3xl sm:p-6 md:p-10">
           <h2 className="font-display text-2xl sm:text-3xl text-[var(--maroon)] mb-6 sm:mb-8">
             New Delivery Address
           </h2>
@@ -265,7 +265,7 @@ function AddressPage() {
             <button
               type="submit"
               disabled={isAdding}
-              className="flex items-center justify-center gap-2 w-full h-12 sm:h-14 rounded-full bg-[var(--crimson)] text-[var(--cream)] font-bold text-base sm:text-lg hover:scale-[1.03] transition shadow-xl mt-4 disabled:opacity-70 disabled:hover:scale-100"
+              className="interactive-pop mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--crimson)] text-base font-bold text-[var(--cream)] shadow-xl hover:scale-[1.03] disabled:opacity-70 disabled:hover:scale-100 sm:h-14 sm:text-lg"
             >
               {isAdding ? "Saving..." : "Save & Continue"} <ArrowRight className="w-5 h-5" />
             </button>

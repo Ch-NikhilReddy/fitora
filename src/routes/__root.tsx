@@ -11,6 +11,7 @@ import {
 } from "@tanstack/react-router";
 
 import appCss from "../styles.css?url";
+import { RouteLoadingScreen } from "@/components/LoadingStates";
 import { Nav } from "@/components/Nav";
 import { Footer } from "@/components/Footer";
 import { useAuth } from "@/hooks/useAuth";
@@ -110,9 +111,7 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
-function TopProgressBar() {
-  const routerState = useRouterState();
-  const isPending = routerState.status === "pending";
+function TopProgressBar({ isPending }: { isPending: boolean }) {
   const [progress, setProgress] = useState(0);
   const [visible, setVisible] = useState(false);
 
@@ -160,15 +159,20 @@ function TopProgressBar() {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const routerState = useRouterState();
+  const isPending = routerState.status === "pending";
+  const routeKey = routerState.location.pathname;
+
   // Initialize Supabase auth listener — syncs session to Zustand store
   useAuth();
 
   return (
     <QueryClientProvider client={queryClient}>
-      <TopProgressBar />
+      <TopProgressBar isPending={isPending} />
+      <RouteLoadingScreen active={isPending} />
       <div className="flex flex-col min-h-screen">
         <Nav />
-        <main className="flex-1">
+        <main key={routeKey} className="flex-1 page-enter">
           {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
           <Outlet />
         </main>

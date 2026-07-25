@@ -1,4 +1,5 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import imgCashews from "@/assets/catalog-cashews.webp";
 import imgAlmonds from "@/assets/catalog-almonds.webp";
 import imgPistachios from "@/assets/catalog-pistachios.webp";
@@ -38,6 +39,8 @@ export type Product = {
   selectedWeight?: string;
   /** True when this item is displayed from the built-in catalog but is not yet stored in Supabase. */
   isFallback?: boolean;
+  /** True while an oversized database image is being loaded separately from product details. */
+  imagePending?: boolean;
 };
 
 type ProductRow = Omit<
@@ -45,6 +48,7 @@ type ProductRow = Omit<
   | "weightOptions"
   | "selectedWeight"
   | "isFallback"
+  | "imagePending"
   | "stockQuantity"
   | "lowStockThreshold"
   | "isActive"
@@ -88,6 +92,7 @@ function productToRow(product: Omit<Product, "id"> | Product) {
     weightOptions,
     selectedWeight: _selectedWeight,
     isFallback: _isFallback,
+    imagePending: _imagePending,
     stockQuantity,
     lowStockThreshold,
     isActive,
@@ -303,19 +308,189 @@ const starterDatabaseImages: Record<string, string> = {
 
 import { supabase } from "@/lib/supabase";
 
+const PRODUCTS_CACHE_KEY = "fitora-products-cache-v2";
+const PRODUCTS_CACHE_MAX_AGE = 10 * 60 * 1000;
+const PRODUCT_IMAGE_PLACEHOLDER = "/logo1.webp";
+const MAX_CACHED_IMAGE_LENGTH = 180_000;
+const PRODUCT_FIELDS_WITHOUT_IMAGE = [
+  "id",
+  "name",
+  "tagline",
+  "price",
+  "originalPrice",
+  "badge",
+  "category",
+  "description",
+  "specifications",
+  "rating",
+  "reviewsCount",
+  "sku",
+  "stock_quantity",
+  "low_stock_threshold",
+  "is_active",
+].join(",");
+
+type ProductImageTask = {
+  id: string;
+  queryClient: QueryClient;
+};
+
+const productImageQueue: ProductImageTask[] = [];
+const requestedProductImageIds = new Set<string>();
+let activeProductImageRequests = 0;
+
+export async function optimizeProductImageDataUrl(source: string): Promise<string> {
+  if (
+    typeof window === "undefined" ||
+    !source.startsWith("data:image/") ||
+    source.length <= MAX_CACHED_IMAGE_LENGTH
+  ) {
+    return source;
+  }
+
+  return new Promise((resolve) => {
+    const image = new Image();
+    image.onload = () => {
+      try {
+        const maxDimension = 720;
+        const scale = Math.min(1, maxDimension / Math.max(image.naturalWidth, image.naturalHeight));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+
+        const context = canvas.getContext("2d");
+        if (!context) {
+          resolve(source);
+          return;
+        }
+
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        let quality = 0.76;
+        let optimized = canvas.toDataURL("image/webp", quality);
+        while (optimized.length > 140_000 && quality > 0.42) {
+          quality -= 0.08;
+          optimized = canvas.toDataURL("image/webp", quality);
+        }
+        resolve(optimized.length < source.length ? optimized : source);
+      } catch {
+        resolve(source);
+      }
+    };
+    image.onerror = () => resolve(source);
+    image.src = source;
+  });
+}
+
+function drainProductImageQueue() {
+  while (activeProductImageRequests < 2 && productImageQueue.length > 0) {
+    const task = productImageQueue.shift();
+    if (!task) return;
+
+    activeProductImageRequests += 1;
+    void (async () => {
+      const { data, error } = await supabase
+        .from("products")
+        .select("image")
+        .eq("id", task.id)
+        .single();
+
+      if (!error && typeof data?.image === "string") {
+        const image = await optimizeProductImageDataUrl(resolveProductImage(data.image));
+        task.queryClient.setQueryData<Product[]>(["products"], (products) =>
+          products?.map((product) =>
+            product.id === task.id ? { ...product, image, imagePending: false } : product,
+          ),
+        );
+      }
+    })()
+      .catch(() => {
+        // Keep the placeholder when one image cannot be loaded.
+      })
+      .finally(() => {
+        activeProductImageRequests -= 1;
+        drainProductImageQueue();
+      });
+  }
+}
+
+function enqueueProductImages(queryClient: QueryClient, products: Product[]) {
+  products.forEach((product) => {
+    if (!product.imagePending || requestedProductImageIds.has(product.id)) return;
+    requestedProductImageIds.add(product.id);
+    productImageQueue.push({ id: product.id, queryClient });
+  });
+  drainProductImageQueue();
+}
+
+function readCachedProducts(): Product[] | undefined {
+  try {
+    const rawCache = window.localStorage.getItem(PRODUCTS_CACHE_KEY);
+    if (!rawCache) return undefined;
+
+    const cache = JSON.parse(rawCache) as {
+      savedAt?: unknown;
+      products?: unknown;
+    };
+    if (
+      typeof cache.savedAt !== "number" ||
+      Date.now() - cache.savedAt > PRODUCTS_CACHE_MAX_AGE ||
+      !Array.isArray(cache.products) ||
+      !cache.products.every(
+        (product) =>
+          product &&
+          typeof product === "object" &&
+          typeof product.id === "string" &&
+          typeof product.name === "string" &&
+          typeof product.price === "number" &&
+          typeof product.image === "string" &&
+          typeof product.category === "string" &&
+          typeof product.stockQuantity === "number",
+      )
+    ) {
+      window.localStorage.removeItem(PRODUCTS_CACHE_KEY);
+      return undefined;
+    }
+
+    return cache.products as Product[];
+  } catch {
+    return undefined;
+  }
+}
+
+function cacheProducts(products: Product[]) {
+  try {
+    const cacheableProducts = products.map((product) =>
+      product.image.startsWith("data:image/") && product.image.length > MAX_CACHED_IMAGE_LENGTH
+        ? { ...product, image: PRODUCT_IMAGE_PLACEHOLDER, imagePending: true }
+        : product,
+    );
+    window.localStorage.setItem(
+      PRODUCTS_CACHE_KEY,
+      JSON.stringify({ savedAt: Date.now(), products: cacheableProducts }),
+    );
+  } catch {
+    // The live query still works when storage is unavailable or full.
+  }
+}
+
 export const useProducts = () => {
-  return useQuery({
+  const queryClient = useQueryClient();
+  const query = useQuery({
     queryKey: ["products"],
     retry: 1,
     staleTime: 60_000,
     queryFn: async (): Promise<Product[]> => {
       const { data, error } = await supabase
         .from("products")
-        .select("*")
+        .select(PRODUCT_FIELDS_WITHOUT_IMAGE)
         .order("created_at", { ascending: true });
 
       if (error) {
         console.warn("Using the built-in product catalog because Supabase is unavailable.", error);
+        const cachedProducts = queryClient.getQueryData<Product[]>(["products"]);
+        if (cachedProducts?.length) {
+          return cachedProducts.map((product) => ({ ...product, isFallback: true }));
+        }
         return STARTER_PRODUCTS.map((product) => ({ ...product, isFallback: true }));
       }
 
@@ -323,12 +498,61 @@ export const useProducts = () => {
         return STARTER_PRODUCTS.map((product) => ({ ...product, isFallback: true }));
       }
 
+      const currentProducts = queryClient.getQueryData<Product[]>(["products"]);
+      const currentProductsById = new Map(
+        currentProducts?.map((product) => [product.id, product]) || [],
+      );
+
       return data.map((p) => {
-        const product = productFromRow(p as ProductRow);
-        return { ...product, image: resolveProductImage(product.image) };
+        const currentProduct = currentProductsById.get(p.id);
+        const hasCachedImage =
+          currentProduct &&
+          !currentProduct.imagePending &&
+          currentProduct.image !== PRODUCT_IMAGE_PLACEHOLDER;
+        const product = productFromRow({
+          ...(p as Omit<ProductRow, "image">),
+          image: hasCachedImage ? currentProduct.image : PRODUCT_IMAGE_PLACEHOLDER,
+        });
+        const imagePending = !hasCachedImage;
+        if (imagePending) requestedProductImageIds.delete(product.id);
+        return { ...product, imagePending };
       });
     },
   });
+
+  useEffect(() => {
+    const cachedProducts = readCachedProducts();
+    if (!cachedProducts?.length) return;
+
+    const currentProducts = queryClient.getQueryData<Product[]>(["products"]);
+    if (
+      query.isFetching &&
+      (!currentProducts?.length || currentProducts.some((product) => product.isFallback))
+    ) {
+      queryClient.setQueryData(
+        ["products"],
+        cachedProducts.map((product) => ({ ...product, isFallback: true })),
+      );
+    }
+  }, [query.isFetching, queryClient]);
+
+  useEffect(() => {
+    if (query.data?.length) {
+      enqueueProductImages(queryClient, query.data);
+    }
+  }, [query.data, queryClient]);
+
+  useEffect(() => {
+    if (
+      query.data?.length &&
+      !query.isFetching &&
+      query.data.every((product) => !product.isFallback)
+    ) {
+      cacheProducts(query.data);
+    }
+  }, [query.data, query.isFetching]);
+
+  return query;
 };
 
 export const useImportStarterCatalog = () => {

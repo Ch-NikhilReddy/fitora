@@ -9,6 +9,7 @@ import {
   useAddCategory,
   useDeleteCategory,
   useImportStarterCatalog,
+  optimizeProductImageDataUrl,
   resolveProductImage,
   type Product,
 } from "@/hooks/useProducts";
@@ -432,6 +433,12 @@ function AdminDashboard() {
                                       );
                                       return;
                                     }
+                                    if (p.imagePending) {
+                                      alert(
+                                        "The product image is still loading. Please try again.",
+                                      );
+                                      return;
+                                    }
                                     setIsEditing(p);
                                   }}
                                   className="w-8 h-8 rounded-full bg-[var(--cream)] border border-[var(--ink)]/10 grid place-items-center hover:bg-[var(--amber)] text-[var(--ink)]/70 hover:text-[var(--maroon)] transition"
@@ -507,6 +514,10 @@ function AdminDashboard() {
                                   alert(
                                     "Import the starter catalog into Supabase before editing products.",
                                   );
+                                  return;
+                                }
+                                if (p.imagePending) {
+                                  alert("The product image is still loading. Please try again.");
                                   return;
                                 }
                                 setIsEditing(p);
@@ -700,6 +711,7 @@ function ProductForm({
   onCancel: () => void;
 }) {
   const { data: categories } = useCategories();
+  const [isOptimizingImage, setIsOptimizingImage] = useState(false);
   const [formData, setFormData] = useState({
     name: initialData?.name || "",
     tagline: initialData?.tagline || "",
@@ -732,16 +744,27 @@ function ProductForm({
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      setIsOptimizingImage(true);
       const reader = new FileReader();
-      reader.onloadend = () => {
-        setFormData((prev) => ({ ...prev, image: reader.result as string }));
+      reader.onloadend = async () => {
+        try {
+          const image = await optimizeProductImageDataUrl(reader.result as string);
+          setFormData((prev) => ({ ...prev, image }));
+        } finally {
+          setIsOptimizingImage(false);
+        }
       };
+      reader.onerror = () => setIsOptimizingImage(false);
       reader.readAsDataURL(file);
     }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isOptimizingImage) {
+      alert("Please wait for the image to finish optimizing.");
+      return;
+    }
     if (!formData.image) {
       alert("Please upload an image or provide an image URL.");
       return;
@@ -1019,9 +1042,15 @@ function ProductForm({
                   type="file"
                   accept="image/*"
                   onChange={handleImageUpload}
-                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                  disabled={isOptimizingImage}
+                  className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0 disabled:cursor-wait"
                 />
-                {formData.image ? (
+                {isOptimizingImage ? (
+                  <div className="flex flex-col items-center gap-2">
+                    <Upload className="h-7 w-7 animate-pulse text-[var(--amber)]" />
+                    <p className="text-sm font-semibold text-[var(--maroon)]">Optimizing image…</p>
+                  </div>
+                ) : formData.image ? (
                   <div className="flex flex-col items-center gap-2 sm:gap-3">
                     <img
                       src={formData.image}
@@ -1106,7 +1135,8 @@ function ProductForm({
         <div className="pt-4 sm:pt-6">
           <button
             type="submit"
-            className="h-11 sm:h-12 px-6 sm:px-8 rounded-full bg-[var(--crimson)] text-white font-bold hover:scale-[1.02] transition shadow-md flex items-center gap-2 text-sm sm:text-base w-full sm:w-auto justify-center"
+            disabled={isOptimizingImage}
+            className="h-11 sm:h-12 px-6 sm:px-8 rounded-full bg-[var(--crimson)] text-white font-bold hover:scale-[1.02] transition shadow-md flex items-center gap-2 text-sm sm:text-base w-full sm:w-auto justify-center disabled:cursor-wait disabled:opacity-60"
           >
             {initialData ? "Save Changes" : "Create Product"}
           </button>

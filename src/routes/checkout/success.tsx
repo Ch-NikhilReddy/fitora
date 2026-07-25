@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { HarvestLoadingPanel } from "@/components/LoadingStates";
 import { CheckCircle2, MessageCircle, Package, ShoppingBag } from "lucide-react";
 import { useMarkWhatsAppOpened, useOrder } from "@/hooks/useOrders";
 import { buildOrderWhatsAppUrl } from "@/lib/commerce";
@@ -24,8 +25,8 @@ function OrderSuccessPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[var(--cream)] pt-32 text-center font-bold text-[var(--maroon)]">
-        Loading your order…
+      <div className="min-h-screen bg-[var(--cream)] pt-32">
+        <HarvestLoadingPanel message="Loading your order" />
       </div>
     );
   }
@@ -46,8 +47,8 @@ function OrderSuccessPage() {
 
   return (
     <div className="min-h-screen bg-[var(--cream)] pt-24 sm:pt-32 pb-16 px-4">
-      <div className="mx-auto max-w-2xl rounded-3xl border border-[var(--ink)]/10 bg-white p-6 sm:p-10 text-center shadow-[var(--shadow-card)]">
-        <CheckCircle2 className="mx-auto h-16 w-16 text-green-600" />
+      <div className="reveal-up mx-auto max-w-2xl rounded-3xl border border-[var(--ink)]/10 bg-white p-6 text-center shadow-[var(--shadow-card)] sm:p-10">
+        <CheckCircle2 className="star-pop mx-auto h-16 w-16 text-green-600" />
         <p className="mt-5 text-xs font-bold uppercase tracking-[0.2em] text-[var(--ink)]/45">
           Order saved successfully
         </p>
@@ -85,7 +86,7 @@ function OrderSuccessPage() {
         <button
           type="button"
           onClick={openWhatsApp}
-          className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[#25D366] font-bold text-white transition hover:bg-[#20bd5a]"
+          className="interactive-pop flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[#25D366] font-bold text-white hover:scale-[1.02] hover:bg-[#20bd5a]"
         >
           <MessageCircle className="h-5 w-5" /> Continue on WhatsApp
         </button>
@@ -93,13 +94,13 @@ function OrderSuccessPage() {
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <Link
             to="/profile"
-            className="flex h-12 items-center justify-center gap-2 rounded-full border border-[var(--ink)]/10 font-bold text-[var(--maroon)] hover:bg-[var(--cream)]"
+            className="interactive-pop flex h-12 items-center justify-center gap-2 rounded-full border border-[var(--ink)]/10 font-bold text-[var(--maroon)] hover:bg-[var(--cream)]"
           >
             <Package className="h-4 w-4" /> View order history
           </Link>
           <Link
             to="/shop"
-            className="flex h-12 items-center justify-center gap-2 rounded-full border border-[var(--ink)]/10 font-bold text-[var(--maroon)] hover:bg-[var(--cream)]"
+            className="interactive-pop flex h-12 items-center justify-center gap-2 rounded-full border border-[var(--ink)]/10 font-bold text-[var(--maroon)] hover:bg-[var(--cream)]"
           >
             <ShoppingBag className="h-4 w-4" /> Continue shopping
           </Link>

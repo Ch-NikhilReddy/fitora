@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useProducts, useCategories } from "@/hooks/useProducts";
+import { useProducts } from "@/hooks/useProducts";
 import { ProductCard } from "@/components/ProductCard";
+import { ProductGridSkeleton } from "@/components/LoadingStates";
 import { useEffect, useState } from "react";
 import { PackageSearch } from "lucide-react";
 import { createPageHead } from "@/lib/seo";
@@ -20,14 +21,15 @@ export const Route = createFileRoute("/shop")({
 
 function ShopPage() {
   const { data: products, isLoading: isProductsLoading } = useProducts();
-  const { data: dbCategories, isLoading: isCategoriesLoading } = useCategories();
   const { category: requestedCategory } = Route.useSearch();
   const [selectedCategory, setSelectedCategory] = useState<string>(requestedCategory || "All");
 
   useEffect(() => setSelectedCategory(requestedCategory || "All"), [requestedCategory]);
 
-  const categories = ["All", ...(dbCategories || [])];
-  const isLoading = isProductsLoading || isCategoriesLoading;
+  const categories = [
+    "All",
+    ...Array.from(new Set(products?.map((product) => product.category) || [])),
+  ];
 
   const filteredProducts =
     products?.filter((p) =>
@@ -37,7 +39,7 @@ function ShopPage() {
   return (
     <div className="bg-[var(--cream)] min-h-screen pt-24 sm:pt-32 pb-16 sm:pb-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="text-center mb-8 sm:mb-12">
+        <div className="reveal-up mb-8 text-center sm:mb-12">
           <h1 className="font-display text-3xl sm:text-5xl md:text-6xl text-[var(--maroon)]">
             The Harvest
           </h1>
@@ -48,12 +50,13 @@ function ShopPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2 sm:gap-3 justify-center mb-8 sm:mb-12">
-          {categories.map((cat) => (
+        <div className="reveal-up mb-8 flex flex-wrap justify-center gap-2 sm:mb-12 sm:gap-3">
+          {categories.map((cat, index) => (
             <button
               key={cat}
               onClick={() => setSelectedCategory(cat)}
-              className={`px-4 sm:px-6 py-2 sm:py-2.5 rounded-full font-bold transition-all shadow-sm text-xs sm:text-sm ${
+              style={{ animationDelay: `${index * 45}ms` }}
+              className={`interactive-pop reveal-up rounded-full px-4 py-2 text-xs font-bold shadow-sm sm:px-6 sm:py-2.5 sm:text-sm ${
                 selectedCategory === cat
                   ? "bg-[var(--crimson)] text-[var(--cream)]"
                   : "bg-white text-[var(--ink)] border border-[var(--ink)]/10 hover:bg-[var(--sand)] hover:border-[var(--sand)]"
@@ -64,12 +67,10 @@ function ShopPage() {
           ))}
         </div>
 
-        {isLoading ? (
-          <div className="text-center font-bold text-[var(--maroon)] text-xl py-20">
-            Loading harvest...
-          </div>
+        {isProductsLoading ? (
+          <ProductGridSkeleton count={8} className="lg:grid-cols-3 xl:grid-cols-4" />
         ) : filteredProducts.length === 0 ? (
-          <div className="rounded-3xl border border-[var(--ink)]/10 bg-white px-6 py-16 text-center">
+          <div className="reveal-up rounded-3xl border border-[var(--ink)]/10 bg-white px-6 py-16 text-center shadow-sm">
             <PackageSearch className="w-12 h-12 text-[var(--ink)]/20 mx-auto mb-4" />
             <h2 className="font-display text-3xl text-[var(--maroon)]">No products here yet</h2>
             <p className="text-sm text-[var(--ink)]/60 mt-2 mb-5">
@@ -77,15 +78,15 @@ function ShopPage() {
             </p>
             <button
               onClick={() => setSelectedCategory("All")}
-              className="h-10 px-5 rounded-full bg-[var(--crimson)] text-white text-sm font-bold"
+              className="interactive-pop h-10 rounded-full bg-[var(--crimson)] px-5 text-sm font-bold text-white hover:scale-[1.03]"
             >
               View all products
             </button>
           </div>
         ) : (
           <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6">
-            {filteredProducts.map((p) => (
-              <ProductCard key={p.id} p={p} />
+            {filteredProducts.map((p, index) => (
+              <ProductCard key={p.id} p={p} index={index} />
             ))}
           </div>
         )}

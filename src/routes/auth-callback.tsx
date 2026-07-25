@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { HarvestLoadingPanel } from "@/components/LoadingStates";
 import { useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import { useStore } from "@/store/useStore";
@@ -44,13 +45,7 @@ function AuthCallback() {
 
   return (
     <div className="min-h-screen bg-[var(--cream)] flex items-center justify-center">
-      <div className="text-center">
-        <div className="w-12 h-12 border-4 border-[var(--crimson)]/20 border-t-[var(--crimson)] rounded-full animate-spin mx-auto mb-6" />
-        <h2 className="font-display text-2xl text-[var(--maroon)] mb-2">Signing you in...</h2>
-        <p className="text-sm text-[var(--ink)]/50 font-medium">
-          Just a moment while we verify your account.
-        </p>
-      </div>
+      <HarvestLoadingPanel message="Signing you in" />
     </div>
   );
 }
