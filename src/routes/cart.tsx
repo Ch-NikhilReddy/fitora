@@ -155,6 +155,9 @@ function CartPage() {
                       Add ₹{(FREE_DELIVERY_THRESHOLD - subtotal).toFixed(2)} more for free delivery!
                     </div>
                   )}
+                  <div className="mt-3 rounded-lg border border-[var(--amber)]/30 bg-[var(--amber)]/10 px-3 py-2 text-xs font-semibold text-[var(--maroon)]">
+                    Note:Free delivery for orders within 10km
+                  </div>
                 </div>
 
                 <div className="flex justify-between items-center mb-8">
