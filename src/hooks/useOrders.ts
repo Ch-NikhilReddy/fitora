@@ -127,14 +127,14 @@ export function useCreateOrder() {
         selected_weight: item.product.selectedWeight || null,
         quantity: item.quantity,
       }));
-      // Build params conditionally for backward-compatibility with older
-      // database schemas that don't yet have the coupon migration applied.
+      // Always send p_coupon_code (even as null) so PostgREST doesn't see
+      // ambiguous overloads and throw "Cannot coerce the result".
+      const trimmedCoupon = couponCode?.trim() || null;
       const params: Record<string, unknown> = {
         p_address_id: addressId,
         p_items: items,
+        p_coupon_code: trimmedCoupon,
       };
-      const trimmedCoupon = couponCode?.trim();
-      if (trimmedCoupon) params.p_coupon_code = trimmedCoupon;
       const { data, error } = await supabase.rpc("create_order", params);
       if (error) throw error;
       // PostgREST may return jsonb as the object directly or wrapped in
