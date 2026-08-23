@@ -79,6 +79,7 @@ function SummaryPage() {
     try {
       const order = await createOrder.mutateAsync({
         addressId: address.id,
+        address,
         cart,
         couponCode: appliedCoupon || null,
       });

@@ -83,12 +83,10 @@ async function fetchOrder(orderId: string) {
   const { data, error } = await supabase
     .from("orders")
     .select(ORDER_SELECT)
-    .eq("id", orderId);
+    .eq("id", orderId)
+    .single();
   if (error) throw error;
-  if (data.length !== 1) {
-    throw new Error(data.length === 0 ? "Order was not found after creation." : "Multiple orders matched the created order ID.");
-  }
-  return mapOrder(data[0]);
+  return mapOrder(data);
 }
 
 export function useOrders() {
@@ -121,7 +119,7 @@ export function useCreateOrder() {
   const queryClient = useQueryClient();
   const { session } = useAuth();
   return useMutation({
-    mutationFn: async ({ addressId, cart, couponCode }: { addressId: string; cart: CartItem[]; couponCode?: string | null }) => {
+    mutationFn: async ({ addressId, address, cart, couponCode }: { addressId: string; address: Address; cart: CartItem[]; couponCode?: string | null }) => {
       if (!session?.user?.id) throw new Error("You must be signed in to place an order.");
 
       const items = cart.map((item) => ({
@@ -137,17 +135,54 @@ export function useCreateOrder() {
         p_items: items,
         p_coupon_code: trimmedCoupon,
       };
-      const result = await supabase.rpc("create_order", params);
-      console.log("CREATE ORDER RPC RESULT:", result);
-      console.log("CREATE ORDER RPC DATA:", result.data);
-      console.log("CREATE ORDER RPC ERROR:", result.error);
-      const { data, error } = result;
+      const { data, error } = await supabase.rpc("create_order", params);
       if (error) throw error;
       // PostgREST may return jsonb as the object directly or wrapped in
       // an array depending on the server version — unwrap if needed.
       const row = Array.isArray(data) ? data[0] : data;
       if (!row?.id) throw new Error("Order creation failed — no order ID returned.");
-      return fetchOrder(row.id);
+
+      // Build an Order from the RPC response + local data so we don't
+      // need a second DB round-trip (which can fail on RLS right after
+      // a security-definer insert).
+      const orderItems: OrderItem[] = cart.map((item) => {
+        const unitPrice = item.product.selectedWeight && item.product.weightOptions?.length
+          ? (item.product.weightOptions.find((o) => o.weight === item.product.selectedWeight)?.price ?? item.product.price)
+          : item.product.price;
+        return {
+          id: crypto.randomUUID(),
+          productId: item.product.id,
+          productName: item.product.name,
+          productImage: item.product.image,
+          sku: item.product.sku,
+          selectedWeight: item.product.selectedWeight || null,
+          unitPrice,
+          quantity: item.quantity,
+          lineTotal: unitPrice * item.quantity,
+        };
+      });
+
+      const order: Order = {
+        id: row.id,
+        orderNumber: row.order_number,
+        userId: session!.user.id,
+        address,
+        subtotal: Number(row.subtotal),
+        delivery: Number(row.delivery),
+        total: Number(row.total),
+        couponCode: row.couponCode ?? row.coupon_code ?? null,
+        discountType: row.discountType ?? row.discount_type ?? null,
+        discountValue: row.discountValue == null && row.discount_value == null ? null : Number(row.discountValue ?? row.discount_value),
+        discountAmount: Number(row.discount_amount || 0),
+        status: "pending" as OrderStatus,
+        paymentStatus: "pending" as PaymentStatus,
+        paymentMethod: "whatsapp",
+        whatsappOpenedAt: null,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        items: orderItems,
+      };
+      return order;
     },
     onSuccess: (order) => {
       queryClient.invalidateQueries({ queryKey: ["orders"] });
