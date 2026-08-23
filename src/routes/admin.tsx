@@ -620,12 +620,30 @@ function AdminCouponsPanel() {
         <p className="mt-1 text-xs font-semibold text-[var(--ink)]/50">Manage customer discount codes and usage limits.</p>
       </div>
       <form onSubmit={save} className="grid gap-3 rounded-2xl border border-[var(--ink)]/10 bg-[var(--cream)]/45 p-4 sm:grid-cols-2 lg:grid-cols-4">
-        <input required placeholder="Coupon code (e.g. SUMMER10)" value={form.code} onChange={(e) => { setFormError(""); setForm({ ...form, code: e.target.value.toUpperCase().replace(/\s/g, "") }); }} className="h-10 rounded-xl border border-[var(--ink)]/10 bg-white px-3 text-sm font-semibold outline-none focus:border-[var(--amber)]" />
-        <input required type="number" min="1" max="100" step="0.01" placeholder="Discount % (1–100)" value={form.discountValue} onChange={(e) => { setFormError(""); setForm({ ...form, discountValue: Number(e.target.value) }); }} className="h-10 rounded-xl border border-[var(--ink)]/10 bg-white px-3 text-sm font-semibold outline-none focus:border-[var(--amber)]" />
-        <input type="number" min="1" placeholder="Usage limit" value={form.usageLimit ?? ""} onChange={(e) => { setFormError(""); setForm({ ...form, usageLimit: e.target.value ? Number(e.target.value) : null }); }} className="h-10 rounded-xl border border-[var(--ink)]/10 bg-white px-3 text-sm font-semibold outline-none focus:border-[var(--amber)]" />
-        <input type="number" min="0" placeholder="Minimum order ₹" value={form.minimumOrderAmount} onChange={(e) => { setFormError(""); setForm({ ...form, minimumOrderAmount: Number(e.target.value) }); }} className="h-10 rounded-xl border border-[var(--ink)]/10 bg-white px-3 text-sm font-semibold outline-none focus:border-[var(--amber)]" />
-        <input type="datetime-local" value={form.startsAt || ""} onChange={(e) => { setFormError(""); setForm({ ...form, startsAt: e.target.value }); }} className="h-10 rounded-xl border border-[var(--ink)]/10 bg-white px-3 text-sm font-semibold outline-none focus:border-[var(--amber)]" />
-        <input type="datetime-local" value={form.expiresAt || ""} onChange={(e) => { setFormError(""); setForm({ ...form, expiresAt: e.target.value }); }} className="h-10 rounded-xl border border-[var(--ink)]/10 bg-white px-3 text-sm font-semibold outline-none focus:border-[var(--amber)]" />
+        <label className="text-xs font-bold uppercase tracking-wider text-[var(--ink)]/70">
+          Coupon Code
+          <input required placeholder="e.g. SUMMER10" value={form.code} onChange={(e) => { setFormError(""); setForm({ ...form, code: e.target.value.toUpperCase().replace(/\s/g, "") }); }} className="mt-1.5 h-10 w-full rounded-xl border border-[var(--ink)]/10 bg-white px-3 text-sm font-semibold outline-none focus:border-[var(--amber)]" />
+        </label>
+        <label className="text-xs font-bold uppercase tracking-wider text-[var(--ink)]/70">
+          Discount %
+          <input required type="number" min="1" max="100" step="0.01" placeholder="1–100" value={form.discountValue} onChange={(e) => { setFormError(""); setForm({ ...form, discountValue: Number(e.target.value) }); }} className="mt-1.5 h-10 w-full rounded-xl border border-[var(--ink)]/10 bg-white px-3 text-sm font-semibold outline-none focus:border-[var(--amber)]" />
+        </label>
+        <label className="text-xs font-bold uppercase tracking-wider text-[var(--ink)]/70">
+          Usage Limit
+          <input type="number" min="1" placeholder="Leave blank for unlimited" value={form.usageLimit ?? ""} onChange={(e) => { setFormError(""); setForm({ ...form, usageLimit: e.target.value ? Number(e.target.value) : null }); }} className="mt-1.5 h-10 w-full rounded-xl border border-[var(--ink)]/10 bg-white px-3 text-sm font-semibold outline-none focus:border-[var(--amber)]" />
+        </label>
+        <label className="text-xs font-bold uppercase tracking-wider text-[var(--ink)]/70">
+          Minimum Order (₹)
+          <input type="number" min="0" placeholder="0" value={form.minimumOrderAmount} onChange={(e) => { setFormError(""); setForm({ ...form, minimumOrderAmount: Number(e.target.value) }); }} className="mt-1.5 h-10 w-full rounded-xl border border-[var(--ink)]/10 bg-white px-3 text-sm font-semibold outline-none focus:border-[var(--amber)]" />
+        </label>
+        <label className="text-xs font-bold uppercase tracking-wider text-[var(--ink)]/70">
+          Start Date (optional)
+          <input type="datetime-local" value={form.startsAt || ""} onChange={(e) => { setFormError(""); setForm({ ...form, startsAt: e.target.value }); }} className="mt-1.5 h-10 w-full rounded-xl border border-[var(--ink)]/10 bg-white px-3 text-sm font-semibold outline-none focus:border-[var(--amber)]" />
+        </label>
+        <label className="text-xs font-bold uppercase tracking-wider text-[var(--ink)]/70">
+          Expiry Date (optional)
+          <input type="datetime-local" value={form.expiresAt || ""} onChange={(e) => { setFormError(""); setForm({ ...form, expiresAt: e.target.value }); }} className="mt-1.5 h-10 w-full rounded-xl border border-[var(--ink)]/10 bg-white px-3 text-sm font-semibold outline-none focus:border-[var(--amber)]" />
+        </label>
         <label className="flex h-10 items-center gap-2 rounded-xl border border-[var(--ink)]/10 bg-white px-3 text-sm font-semibold"><input type="checkbox" checked={form.isActive} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} /> Active</label>
         <div className="flex gap-2"><button type="submit" className="h-10 flex-1 rounded-xl bg-[var(--crimson)] px-4 text-sm font-bold text-white">{editing ? "Save changes" : "Create coupon"}</button>{editing && <button type="button" onClick={reset} className="h-10 rounded-xl border border-[var(--ink)]/10 px-3 text-sm font-bold">Cancel</button>}</div>
         {formError && <p className="sm:col-span-2 lg:col-span-4 text-xs font-semibold text-red-600">{formError}</p>}

@@ -3,11 +3,22 @@ import { HarvestLoadingPanel } from "@/components/LoadingStates";
 import { useStore } from "@/store/useStore";
 import { useAddresses } from "@/hooks/useAddresses";
 import { ArrowLeft, MessageCircle } from "lucide-react";
-import { productCartKey } from "@/hooks/useProducts";
+import { productCartKey, type Product } from "@/hooks/useProducts";
 import { useCreateOrder, useMarkWhatsAppOpened } from "@/hooks/useOrders";
 import { useDiscountPreview } from "@/hooks/useCoupons";
 import { buildOrderWhatsAppUrl, estimatedDelivery } from "@/lib/commerce";
 import { useState } from "react";
+
+/** Resolve the unit price for a cart item, matching the server's
+ *  create_order logic which looks up the selected weight in
+ *  specifications.__weightOptions. */
+function resolveUnitPrice(product: Product): number {
+  if (product.selectedWeight && product.weightOptions?.length) {
+    const option = product.weightOptions.find((o) => o.weight === product.selectedWeight);
+    if (option) return option.price;
+  }
+  return product.price;
+}
 
 export const Route = createFileRoute("/checkout/summary")({
   component: SummaryPage,
@@ -28,7 +39,7 @@ function SummaryPage() {
   const [appliedCoupon, setAppliedCoupon] = useState("");
   const address = addresses.find((a) => a.id === addressId) || addresses[0];
 
-  const subtotal = cart.reduce((acc, item) => acc + item.product.price * item.quantity, 0);
+  const subtotal = cart.reduce((acc, item) => acc + resolveUnitPrice(item.product) * item.quantity, 0);
   const delivery = estimatedDelivery(subtotal);
   const discountPreview = useDiscountPreview(subtotal, appliedCoupon);
   const discount = discountPreview.data?.discountAmount || 0;
@@ -142,7 +153,7 @@ function SummaryPage() {
                       <div className="flex justify-between text-sm">
                         <span>Qty: {item.quantity}</span>
                         <span className="font-bold text-[var(--crimson)]">
-                          ₹{(item.product.price * item.quantity).toFixed(2)}
+                          ₹{(resolveUnitPrice(item.product) * item.quantity).toFixed(2)}
                         </span>
                       </div>
                     </div>
