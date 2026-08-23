@@ -57,7 +57,7 @@ create or replace function public.get_checkout_discount(
   p_subtotal numeric,
   p_coupon_code text default null
 )
-returns jsonb
+returns text
 language plpgsql
 security definer
 set search_path = public, pg_temp
@@ -68,6 +68,7 @@ declare
   v_coupon_discount numeric(12,2) := 0;
   v_discount numeric(12,2) := 0;
   v_first_order boolean;
+  v_result jsonb;
 begin
   if v_user_id is null then raise exception 'You must be signed in to apply a discount'; end if;
   if p_subtotal is null or p_subtotal < 0 then raise exception 'Invalid order subtotal'; end if;
@@ -96,7 +97,7 @@ begin
     v_discount := round(p_subtotal * 10 / 100, 2);
   end if;
 
-  return jsonb_build_object(
+  v_result := jsonb_build_object(
     'couponCode', case when v_coupon_discount > 0 then upper(btrim(p_coupon_code)) else null end,
     'discountType', case when v_coupon_discount > 0 then 'percentage' when v_first_order then 'first_order' else null end,
     'discountValue', case when v_coupon_discount > 0 then v_coupon.discount_value when v_first_order then 10 else 0 end,
@@ -104,6 +105,8 @@ begin
     'firstOrderEligible', v_first_order,
     'couponApplied', v_coupon_discount > 0
   );
+
+  return v_result::text;
 end;
 $$;
 

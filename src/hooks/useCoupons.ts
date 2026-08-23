@@ -53,11 +53,11 @@ export function useDiscountPreview(subtotal: number, couponCode: string) {
 
       const { data, error } = await supabase.rpc("get_checkout_discount", params);
       if (error) throw error;
-      // Supabase may return jsonb as an object or wrapped in an array
-      // depending on PostgREST version — unwrap if needed.
-      const row = Array.isArray(data) ? data[0] : data;
-      if (!row) throw new Error("Could not compute discount preview.");
-      return row as DiscountPreview;
+      // The function returns text (JSON string) to avoid PostgREST jsonb
+      // coercion issues. Parse it into the expected shape.
+      if (!data) throw new Error("Could not compute discount preview.");
+      const parsed = typeof data === "string" ? JSON.parse(data) : data;
+      return parsed as DiscountPreview;
     },
     staleTime: 0,
   });
