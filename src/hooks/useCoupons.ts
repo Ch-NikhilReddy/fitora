@@ -45,10 +45,13 @@ export function useDiscountPreview(subtotal: number, couponCode: string) {
     queryKey: ["discount-preview", subtotal, couponCode.trim().toUpperCase()],
     enabled: subtotal >= 0,
     queryFn: async (): Promise<DiscountPreview> => {
-      const { data, error } = await supabase.rpc("get_checkout_discount", {
-        p_subtotal: subtotal,
-        p_coupon_code: couponCode.trim() || null,
-      });
+      // Build params conditionally — omit p_coupon_code when empty so
+      // PostgREST uses the SQL DEFAULT (null) instead of coercing a JS null.
+      const params: Record<string, unknown> = { p_subtotal: subtotal };
+      const trimmed = couponCode.trim();
+      if (trimmed) params.p_coupon_code = trimmed;
+
+      const { data, error } = await supabase.rpc("get_checkout_discount", params);
       if (error) throw error;
       // Supabase may return jsonb as an object or wrapped in an array
       // depending on PostgREST version — unwrap if needed.
