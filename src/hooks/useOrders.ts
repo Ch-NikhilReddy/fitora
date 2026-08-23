@@ -127,11 +127,15 @@ export function useCreateOrder() {
         selected_weight: item.product.selectedWeight || null,
         quantity: item.quantity,
       }));
-      const { data, error } = await supabase.rpc("create_order", {
+      // Build params conditionally for backward-compatibility with older
+      // database schemas that don't yet have the coupon migration applied.
+      const params: Record<string, unknown> = {
         p_address_id: addressId,
         p_items: items,
-        p_coupon_code: couponCode?.trim() || null,
-      });
+      };
+      const trimmedCoupon = couponCode?.trim();
+      if (trimmedCoupon) params.p_coupon_code = trimmedCoupon;
+      const { data, error } = await supabase.rpc("create_order", params);
       if (error) throw error;
       const result = data as { id: string };
       return fetchOrder(result.id);
