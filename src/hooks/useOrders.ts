@@ -83,10 +83,12 @@ async function fetchOrder(orderId: string) {
   const { data, error } = await supabase
     .from("orders")
     .select(ORDER_SELECT)
-    .eq("id", orderId)
-    .single();
+    .eq("id", orderId);
   if (error) throw error;
-  return mapOrder(data);
+  if (data.length !== 1) {
+    throw new Error(data.length === 0 ? "Order was not found after creation." : "Multiple orders matched the created order ID.");
+  }
+  return mapOrder(data[0]);
 }
 
 export function useOrders() {
@@ -135,7 +137,11 @@ export function useCreateOrder() {
         p_items: items,
         p_coupon_code: trimmedCoupon,
       };
-      const { data, error } = await supabase.rpc("create_order", params);
+      const result = await supabase.rpc("create_order", params);
+      console.log("CREATE ORDER RPC RESULT:", result);
+      console.log("CREATE ORDER RPC DATA:", result.data);
+      console.log("CREATE ORDER RPC ERROR:", result.error);
+      const { data, error } = result;
       if (error) throw error;
       // PostgREST may return jsonb as the object directly or wrapped in
       // an array depending on the server version — unwrap if needed.

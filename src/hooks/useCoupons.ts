@@ -50,7 +50,11 @@ export function useDiscountPreview(subtotal: number, couponCode: string) {
       const trimmed = couponCode.trim() || null;
       const params: Record<string, unknown> = { p_subtotal: subtotal, p_coupon_code: trimmed };
 
-      const { data, error } = await supabase.rpc("get_checkout_discount", params);
+      const result = await supabase.rpc("get_checkout_discount", params);
+      console.log("DISCOUNT RPC RESULT:", result);
+      console.log("DISCOUNT RPC DATA:", result.data);
+      console.log("DISCOUNT RPC ERROR:", result.error);
+      const { data, error } = result;
       if (error) throw error;
       if (!data) throw new Error("Could not compute discount preview.");
       // PostgREST may return jsonb as the object directly or wrapped in

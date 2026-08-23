@@ -49,10 +49,22 @@ create policy "Admins can read coupon usages" on public.coupon_usages
 for select to authenticated
 using (coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin');
 
--- Drop ALL existing overloads by explicit argument types to prevent
--- "Cannot coerce the result to a single JSON object" from PostgREST.
-drop function if exists public.get_checkout_discount(numeric, text);
-drop function if exists public.get_checkout_discount(numeric);
+-- Remove every existing overload before creating the canonical RPC.
+do $$
+declare
+  function_record record;
+begin
+  for function_record in
+    select p.oid, pg_get_function_identity_arguments(p.oid) as arguments
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname = 'get_checkout_discount'
+  loop
+    execute format('drop function if exists public.get_checkout_discount(%s)', function_record.arguments);
+  end loop;
+end;
+$$;
 
 create or replace function public.get_checkout_discount(
   p_subtotal numeric,
@@ -111,9 +123,21 @@ $$;
 revoke all on function public.get_checkout_discount(numeric, text) from public;
 grant execute on function public.get_checkout_discount(numeric, text) to authenticated;
 
--- Drop any existing overloads to prevent "Cannot coerce" errors
-drop function if exists public.create_order(uuid, jsonb);
-drop function if exists public.create_order(uuid, jsonb, text);
+do $$
+declare
+  function_record record;
+begin
+  for function_record in
+    select p.oid, pg_get_function_identity_arguments(p.oid) as arguments
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname = 'create_order'
+  loop
+    execute format('drop function if exists public.create_order(%s)', function_record.arguments);
+  end loop;
+end;
+$$;
 
 create or replace function public.create_order(p_address_id uuid, p_items jsonb, p_coupon_code text default null)
 returns jsonb
