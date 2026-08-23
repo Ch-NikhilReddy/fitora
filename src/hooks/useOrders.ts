@@ -137,10 +137,11 @@ export function useCreateOrder() {
       if (trimmedCoupon) params.p_coupon_code = trimmedCoupon;
       const { data, error } = await supabase.rpc("create_order", params);
       if (error) throw error;
-      // Supabase may return jsonb as an object or wrapped in an array
-      const result = (Array.isArray(data) ? data[0] : data) as { id: string };
-      if (!result?.id) throw new Error("Order creation failed — no order ID returned.");
-      return fetchOrder(result.id);
+      // PostgREST may return jsonb as the object directly or wrapped in
+      // an array depending on the server version — unwrap if needed.
+      const row = Array.isArray(data) ? data[0] : data;
+      if (!row?.id) throw new Error("Order creation failed — no order ID returned.");
+      return fetchOrder(row.id);
     },
     onSuccess: (order) => {
       queryClient.invalidateQueries({ queryKey: ["orders"] });
