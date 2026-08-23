@@ -22,6 +22,8 @@ export function buildOrderWhatsAppUrl(order: {
   subtotal: number;
   delivery: number;
   total: number;
+  couponCode?: string | null;
+  discountAmount?: number;
 }) {
   const { address } = order;
   const lines = [
@@ -49,6 +51,7 @@ export function buildOrderWhatsAppUrl(order: {
     "",
     "*Billing*",
     `Subtotal: ₹${order.subtotal.toFixed(2)}`,
+    ...(order.couponCode ? [`Coupon (${order.couponCode}): -₹${(order.discountAmount || 0).toFixed(2)}`] : []),
     `Delivery: ${order.delivery === 0 ? "Free" : `₹${order.delivery.toFixed(2)}`}`,
     `*Total: ₹${order.total.toFixed(2)}*`,
     "",

@@ -23,6 +23,7 @@ import {
   Upload,
   ClipboardList,
   AlertTriangle,
+  Ticket,
 } from "lucide-react";
 import { UnauthorizedView } from "@/components/UnauthorizedView";
 import { useAuth } from "@/hooks/useAuth";
@@ -32,6 +33,7 @@ import {
   type OrderStatus,
   type PaymentStatus,
 } from "@/hooks/useOrders";
+import { useAdminCoupons, useCouponMutations, type Coupon, type CouponInput } from "@/hooks/useCoupons";
 
 export const Route = createFileRoute("/admin")({
   component: AdminDashboardWrapper,
@@ -72,7 +74,7 @@ function AdminDashboard() {
   const [isEditing, setIsEditing] = useState<Product | null>(null);
   const [isAdding, setIsAdding] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [activeSection, setActiveSection] = useState<"inventory" | "orders">("inventory");
+  const [activeSection, setActiveSection] = useState<"inventory" | "orders" | "coupons">("inventory");
   const isEditorOpen = isAdding || Boolean(isEditing);
 
   useEffect(() => {
@@ -207,6 +209,13 @@ function AdminDashboard() {
               >
                 <ClipboardList className="w-4 h-4" /> Orders
               </button>
+              <button
+                type="button"
+                onClick={() => setActiveSection("coupons")}
+                className={`h-10 rounded-xl px-3 text-sm font-bold flex items-center justify-center md:justify-start gap-2 transition ${activeSection === "coupons" ? "bg-[var(--crimson)] text-white" : "bg-white/70 text-[var(--maroon)]"}`}
+              >
+                <Ticket className="w-4 h-4" /> Coupons
+              </button>
             </div>
 
             <div className="grid grid-cols-2 md:grid-cols-1 gap-3 sm:gap-4">
@@ -301,6 +310,8 @@ function AdminDashboard() {
               />
             ) : activeSection === "orders" ? (
               <AdminOrdersPanel />
+            ) : activeSection === "coupons" ? (
+              <AdminCouponsPanel />
             ) : (
               <>
                 {isShowingFallbackCatalog && (
@@ -543,6 +554,87 @@ function AdminDashboard() {
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+function validateCouponForm(form: CouponInput): string | null {
+  const code = form.code.trim();
+  if (!code) return "Coupon code is required.";
+  if (code.length < 3 || code.length > 30) return "Code must be 3–30 characters.";
+  if (!/^[A-Z0-9-]+$/i.test(code)) return "Code may only contain letters, numbers, and hyphens.";
+  if (form.discountValue <= 0 || form.discountValue > 100) return "Discount must be between 1 and 100%.";
+  if (form.usageLimit != null && form.usageLimit < 1) return "Usage limit must be at least 1.";
+  if (form.minimumOrderAmount < 0) return "Minimum order cannot be negative.";
+  if (form.startsAt && form.expiresAt && new Date(form.expiresAt) <= new Date(form.startsAt)) return "Expiry must be after start date.";
+  return null;
+}
+
+function AdminCouponsPanel() {
+  const { data: coupons = [], isLoading, error } = useAdminCoupons();
+  const { create, update, remove } = useCouponMutations();
+  const [editing, setEditing] = useState<Coupon | null>(null);
+  const [formError, setFormError] = useState("");
+  const [form, setForm] = useState<CouponInput>({
+    code: "",
+    discountValue: 10,
+    isActive: true,
+    startsAt: "",
+    expiresAt: "",
+    usageLimit: null,
+    perUserLimit: 1,
+    minimumOrderAmount: 0,
+  });
+
+  const reset = () => {
+    setEditing(null);
+    setFormError("");
+    setForm({ code: "", discountValue: 10, isActive: true, startsAt: "", expiresAt: "", usageLimit: null, perUserLimit: 1, minimumOrderAmount: 0 });
+  };
+  const edit = (coupon: Coupon) => {
+    setEditing(coupon);
+    setFormError("");
+    setForm({ code: coupon.code, discountValue: coupon.discountValue, isActive: coupon.isActive, startsAt: coupon.startsAt?.slice(0, 16) || "", expiresAt: coupon.expiresAt?.slice(0, 16) || "", usageLimit: coupon.usageLimit, perUserLimit: coupon.perUserLimit, minimumOrderAmount: coupon.minimumOrderAmount });
+  };
+  const save = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const validationError = validateCouponForm(form);
+    if (validationError) { setFormError(validationError); return; }
+    const normalizedCode = form.code.trim().toUpperCase();
+    const duplicate = coupons.find((c) => c.code.toUpperCase() === normalizedCode && c.id !== editing?.id);
+    if (duplicate) { setFormError(`Code "${duplicate.code}" already exists.`); return; }
+    setFormError("");
+    try {
+      if (editing) await update.mutateAsync({ id: editing.id, input: { ...form, code: form.code.trim().toUpperCase() } });
+      else await create.mutateAsync({ ...form, code: form.code.trim().toUpperCase() });
+      reset();
+    } catch (saveError) {
+      alert((saveError as Error).message || "Unable to save coupon");
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h2 className="font-display text-3xl text-[var(--maroon)]">Coupons</h2>
+        <p className="mt-1 text-xs font-semibold text-[var(--ink)]/50">Manage customer discount codes and usage limits.</p>
+      </div>
+      <form onSubmit={save} className="grid gap-3 rounded-2xl border border-[var(--ink)]/10 bg-[var(--cream)]/45 p-4 sm:grid-cols-2 lg:grid-cols-4">
+        <input required placeholder="Coupon code (e.g. SUMMER10)" value={form.code} onChange={(e) => { setFormError(""); setForm({ ...form, code: e.target.value.toUpperCase().replace(/\s/g, "") }); }} className="h-10 rounded-xl border border-[var(--ink)]/10 bg-white px-3 text-sm font-semibold outline-none focus:border-[var(--amber)]" />
+        <input required type="number" min="1" max="100" step="0.01" placeholder="Discount % (1–100)" value={form.discountValue} onChange={(e) => { setFormError(""); setForm({ ...form, discountValue: Number(e.target.value) }); }} className="h-10 rounded-xl border border-[var(--ink)]/10 bg-white px-3 text-sm font-semibold outline-none focus:border-[var(--amber)]" />
+        <input type="number" min="1" placeholder="Usage limit" value={form.usageLimit ?? ""} onChange={(e) => { setFormError(""); setForm({ ...form, usageLimit: e.target.value ? Number(e.target.value) : null }); }} className="h-10 rounded-xl border border-[var(--ink)]/10 bg-white px-3 text-sm font-semibold outline-none focus:border-[var(--amber)]" />
+        <input type="number" min="0" placeholder="Minimum order ₹" value={form.minimumOrderAmount} onChange={(e) => { setFormError(""); setForm({ ...form, minimumOrderAmount: Number(e.target.value) }); }} className="h-10 rounded-xl border border-[var(--ink)]/10 bg-white px-3 text-sm font-semibold outline-none focus:border-[var(--amber)]" />
+        <input type="datetime-local" value={form.startsAt || ""} onChange={(e) => { setFormError(""); setForm({ ...form, startsAt: e.target.value }); }} className="h-10 rounded-xl border border-[var(--ink)]/10 bg-white px-3 text-sm font-semibold outline-none focus:border-[var(--amber)]" />
+        <input type="datetime-local" value={form.expiresAt || ""} onChange={(e) => { setFormError(""); setForm({ ...form, expiresAt: e.target.value }); }} className="h-10 rounded-xl border border-[var(--ink)]/10 bg-white px-3 text-sm font-semibold outline-none focus:border-[var(--amber)]" />
+        <label className="flex h-10 items-center gap-2 rounded-xl border border-[var(--ink)]/10 bg-white px-3 text-sm font-semibold"><input type="checkbox" checked={form.isActive} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} /> Active</label>
+        <div className="flex gap-2"><button type="submit" className="h-10 flex-1 rounded-xl bg-[var(--crimson)] px-4 text-sm font-bold text-white">{editing ? "Save changes" : "Create coupon"}</button>{editing && <button type="button" onClick={reset} className="h-10 rounded-xl border border-[var(--ink)]/10 px-3 text-sm font-bold">Cancel</button>}</div>
+        {formError && <p className="sm:col-span-2 lg:col-span-4 text-xs font-semibold text-red-600">{formError}</p>}
+      </form>
+      {isLoading ? <div className="py-12 text-center font-bold text-[var(--ink)]/50">Loading coupons…</div> : error ? <div className="rounded-xl bg-red-50 p-4 text-sm font-semibold text-red-600">Coupons could not be loaded.</div> : (
+        <div className="overflow-x-auto rounded-2xl border border-[var(--ink)]/10">
+          <table className="w-full min-w-[620px] text-left text-sm"><thead className="bg-[var(--sand)]"><tr><th className="p-3">Code</th><th className="p-3">Discount</th><th className="p-3">Status</th><th className="p-3">Usage</th><th className="p-3 text-right">Actions</th></tr></thead><tbody>{coupons.map((coupon) => <tr key={coupon.id} className="border-t border-[var(--ink)]/5"><td className="p-3 font-bold text-[var(--maroon)]">{coupon.code}</td><td className="p-3">{coupon.discountValue}%</td><td className="p-3">{coupon.isActive ? "Active" : "Disabled"}</td><td className="p-3">{coupon.usedCount} / {coupon.usageLimit ?? "∞"}</td><td className="p-3 text-right"><button onClick={() => edit(coupon)} className="mr-3 font-bold text-[var(--crimson)]">Edit</button><button onClick={async () => { try { await update.mutateAsync({ id: coupon.id, input: { code: coupon.code, discountValue: coupon.discountValue, isActive: !coupon.isActive, startsAt: coupon.startsAt, expiresAt: coupon.expiresAt, usageLimit: coupon.usageLimit, perUserLimit: coupon.perUserLimit, minimumOrderAmount: coupon.minimumOrderAmount } }); } catch (toggleError) { alert((toggleError as Error).message || "Unable to update coupon"); } }} className="mr-3 font-bold text-[var(--maroon)]">{coupon.isActive ? "Disable" : "Enable"}</button><button onClick={async () => { if (confirm(`Delete ${coupon.code}?`)) { try { await remove.mutateAsync(coupon.id); } catch (deleteError) { alert((deleteError as Error).message || "Unable to delete coupon"); } } }} className="font-bold text-red-600">Delete</button></td></tr>)}</tbody></table>
+        </div>
+      )}
     </div>
   );
 }

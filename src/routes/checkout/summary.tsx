@@ -5,6 +5,7 @@ import { useAddresses } from "@/hooks/useAddresses";
 import { ArrowLeft, MessageCircle } from "lucide-react";
 import { productCartKey } from "@/hooks/useProducts";
 import { useCreateOrder, useMarkWhatsAppOpened } from "@/hooks/useOrders";
+import { useDiscountPreview } from "@/hooks/useCoupons";
 import { buildOrderWhatsAppUrl, estimatedDelivery } from "@/lib/commerce";
 import { useState } from "react";
 
@@ -23,11 +24,20 @@ function SummaryPage() {
   const createOrder = useCreateOrder();
   const markWhatsAppOpened = useMarkWhatsAppOpened();
   const [submitError, setSubmitError] = useState("");
+  const [couponInput, setCouponInput] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState("");
   const address = addresses.find((a) => a.id === addressId) || addresses[0];
 
   const subtotal = cart.reduce((acc, item) => acc + item.product.price * item.quantity, 0);
   const delivery = estimatedDelivery(subtotal);
-  const total = subtotal + delivery;
+  const discountPreview = useDiscountPreview(subtotal, appliedCoupon);
+  const discount = discountPreview.data?.discountAmount || 0;
+  const total = subtotal - discount + delivery;
+
+  const applyCoupon = () => {
+    setSubmitError("");
+    setAppliedCoupon(couponInput.trim().toUpperCase());
+  };
 
   if (isLoading) {
     return (
@@ -56,7 +66,11 @@ function SummaryPage() {
     const whatsappWindow = window.open("about:blank", "_blank");
 
     try {
-      const order = await createOrder.mutateAsync({ addressId: address.id, cart });
+      const order = await createOrder.mutateAsync({
+        addressId: address.id,
+        cart,
+        couponCode: appliedCoupon || null,
+      });
       const whatsappUrl = buildOrderWhatsAppUrl(order);
       clearCart();
 
@@ -159,6 +173,58 @@ function SummaryPage() {
                     )}
                   </span>
                 </div>
+                <div className="rounded-xl border border-[var(--amber)]/30 bg-[var(--amber)]/10 p-3">
+                  <div className="mb-2 text-xs font-bold uppercase tracking-wider text-[var(--maroon)]">
+                    Have a coupon code?
+                  </div>
+                  {appliedCoupon ? (
+                    <div className="flex items-center justify-between gap-2 text-sm font-bold text-[var(--maroon)]">
+                      <span>{appliedCoupon} applied</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAppliedCoupon("");
+                          setCouponInput("");
+                        }}
+                        className="text-xs text-[var(--crimson)] hover:underline"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex gap-2">
+                      <input
+                        value={couponInput}
+                        onChange={(event) => setCouponInput(event.target.value.toUpperCase())}
+                        onKeyDown={(event) => event.key === "Enter" && applyCoupon()}
+                        placeholder="ENTER CODE"
+                        className="h-10 min-w-0 flex-1 rounded-lg border border-[var(--ink)]/10 bg-white px-3 text-sm font-bold outline-none focus:border-[var(--amber)]"
+                      />
+                      <button
+                        type="button"
+                        onClick={applyCoupon}
+                        disabled={!couponInput.trim() || discountPreview.isFetching}
+                        className="h-10 rounded-lg bg-[var(--crimson)] px-4 text-sm font-bold text-white disabled:opacity-50"
+                      >
+                        Apply
+                      </button>
+                    </div>
+                  )}
+                  {discountPreview.isError && appliedCoupon && (
+                    <p className="mt-2 text-xs font-semibold text-red-600">
+                      {(discountPreview.error as Error).message || "Invalid coupon code."}
+                    </p>
+                  )}
+                  {discountPreview.data?.couponApplied && (
+                    <p className="mt-2 text-xs font-semibold text-green-700">Coupon applied successfully.</p>
+                  )}
+                </div>
+                {discount > 0 && (
+                  <div className="flex justify-between text-green-700">
+                    <span>{discountPreview.data?.couponApplied ? "Coupon Discount" : "First Order Discount"}</span>
+                    <span>-₹{discount.toFixed(2)}</span>
+                  </div>
+                )}
               </div>
 
               <div className="flex justify-between items-center mb-8">

@@ -28,6 +28,10 @@ export type Order = {
   subtotal: number;
   delivery: number;
   total: number;
+  couponCode: string | null;
+  discountType: string | null;
+  discountValue: number | null;
+  discountAmount: number;
   status: OrderStatus;
   paymentStatus: PaymentStatus;
   paymentMethod: string;
@@ -48,6 +52,10 @@ function mapOrder(row: any): Order {
     subtotal: Number(row.subtotal),
     delivery: Number(row.delivery),
     total: Number(row.total),
+    couponCode: row.coupon_code,
+    discountType: row.discount_type,
+    discountValue: row.discount_value == null ? null : Number(row.discount_value),
+    discountAmount: Number(row.discount_amount || 0),
     status: row.status,
     paymentStatus: row.payment_status,
     paymentMethod: row.payment_method,
@@ -111,7 +119,7 @@ export function useCreateOrder() {
   const queryClient = useQueryClient();
   const { session } = useAuth();
   return useMutation({
-    mutationFn: async ({ addressId, cart }: { addressId: string; cart: CartItem[] }) => {
+    mutationFn: async ({ addressId, cart, couponCode }: { addressId: string; cart: CartItem[]; couponCode?: string | null }) => {
       if (!session?.user?.id) throw new Error("You must be signed in to place an order.");
 
       const items = cart.map((item) => ({
@@ -122,6 +130,7 @@ export function useCreateOrder() {
       const { data, error } = await supabase.rpc("create_order", {
         p_address_id: addressId,
         p_items: items,
+        p_coupon_code: couponCode?.trim() || null,
       });
       if (error) throw error;
       const result = data as { id: string };
