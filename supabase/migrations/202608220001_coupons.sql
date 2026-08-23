@@ -49,6 +49,10 @@ create policy "Admins can read coupon usages" on public.coupon_usages
 for select to authenticated
 using (coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin');
 
+-- Drop any existing overloads to prevent "Cannot coerce" errors
+drop function if exists public.get_checkout_discount(numeric, text);
+drop function if exists public.get_checkout_discount(numeric);
+
 create or replace function public.get_checkout_discount(
   p_subtotal numeric,
   p_coupon_code text default null
@@ -106,7 +110,10 @@ $$;
 revoke all on function public.get_checkout_discount(numeric, text) from public;
 grant execute on function public.get_checkout_discount(numeric, text) to authenticated;
 
+-- Drop any existing overloads to prevent "Cannot coerce" errors
 drop function if exists public.create_order(uuid, jsonb);
+drop function if exists public.create_order(uuid, jsonb, text);
+
 create or replace function public.create_order(p_address_id uuid, p_items jsonb, p_coupon_code text default null)
 returns jsonb
 language plpgsql

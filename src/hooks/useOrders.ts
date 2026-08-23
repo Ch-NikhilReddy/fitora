@@ -137,7 +137,9 @@ export function useCreateOrder() {
       if (trimmedCoupon) params.p_coupon_code = trimmedCoupon;
       const { data, error } = await supabase.rpc("create_order", params);
       if (error) throw error;
-      const result = data as { id: string };
+      // Supabase may return jsonb as an object or wrapped in an array
+      const result = (Array.isArray(data) ? data[0] : data) as { id: string };
+      if (!result?.id) throw new Error("Order creation failed — no order ID returned.");
       return fetchOrder(result.id);
     },
     onSuccess: (order) => {

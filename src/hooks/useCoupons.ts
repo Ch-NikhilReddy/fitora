@@ -50,7 +50,11 @@ export function useDiscountPreview(subtotal: number, couponCode: string) {
         p_coupon_code: couponCode.trim() || null,
       });
       if (error) throw error;
-      return data as DiscountPreview;
+      // Supabase may return jsonb as an object or wrapped in an array
+      // depending on PostgREST version — unwrap if needed.
+      const row = Array.isArray(data) ? data[0] : data;
+      if (!row) throw new Error("Could not compute discount preview.");
+      return row as DiscountPreview;
     },
     staleTime: 0,
   });
